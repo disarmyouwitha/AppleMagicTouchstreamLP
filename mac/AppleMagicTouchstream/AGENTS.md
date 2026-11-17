@@ -13,8 +13,8 @@ live input, takeover, haptics or login registration as part of offline verificat
   [../FINDINGS.md](../FINDINGS.md) distinguishes recovered firmware evidence from
   app policy. Keep these documents current rather than appending superseded rules.
 - Native selected-pad FLTR is the input takeover mechanism. Preserve exact USB
-  VID05ac/BT VID004c, PID0324/type4 validation, preflight, retained clients,
-  rollback, release retry and own-PID checks. No custom DriverKit/helper dependency.
+  VID05ac/BT VID004c, explicit PID0265/PID0324 and type4 validation, preflight,
+  retained clients, rollback, release retry and own-PID checks. No custom DriverKit/helper dependency.
 - The persistent takeover checkbox defaults off. After opt-in reconcile selection
   at startup/wake/replay exit. Emergency Ctrl-Option-R/menu release disables opt-in;
   sleep/replay/quit preserve it. Config close keeps the owner process/clients warm;
