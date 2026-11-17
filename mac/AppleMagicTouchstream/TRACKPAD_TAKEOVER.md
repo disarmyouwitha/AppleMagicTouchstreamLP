@@ -78,13 +78,18 @@ to filter clients rather than ordinary consumers. Apple parses the contacts;
 we consume callbacks without reinjecting frames. Closing the clients restores
 ordinary routing. No raw HID decoder is used here.
 
-Model gates: external USB VID05ac/PID0324 or Bluetooth VID004c/PID0324, native
-driver type4. The bridge verifies FilterEnabled and own-PID client ownership.
+Model gates: external USB VID05ac or Bluetooth VID004c, with the explicit
+PID0265 (Lightning) / PID0324 (USB-C) allowlist and native driver type4.
+Every selected pad must pass preflight before an initial takeover starts; a rejected
+selection blocks the whole initial pair rather than enabling only one half.
+The bridge verifies FilterEnabled and own-PID client ownership.
 Partial starts attempt rollback; release attempts every owned pad even if another
 fails, retains failed-stop ownership for retry, and reports native recovery codes.
 
-USB and Bluetooth takeover have been hardware-tested on the supported external
-model. Private API compatibility still depends on macOS/native driver behavior.
+USB and Bluetooth takeover have been hardware-tested on model 0324. After adding
+model 0265 to the guarded path, the user confirmed the mixed Lightning/USB-C
+Bluetooth pair works (2026-11-16). Model 0265 USB takeover still needs hardware
+validation. Private API compatibility still depends on macOS/native driver behavior.
 The discovery evidence is preserved in [native filter research](../../../new_code/touchstream-archive/AppleMagicTouchstream-research-2026-10-26/notes/Tools/HIDSeizureProbe/NATIVE_FILTER_TEST.md)
 and [the research archive](../RESEARCH_ARCHIVE.md). Test keyboard/gesture output,
 two pads, release/restoration, Config/Restart, sleep and replay on each supported

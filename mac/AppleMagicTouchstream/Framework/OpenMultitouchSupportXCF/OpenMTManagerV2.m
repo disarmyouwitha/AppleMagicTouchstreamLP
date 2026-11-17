@@ -541,6 +541,18 @@ static void dispatchSync(dispatch_queue_t queue, dispatch_block_t block);
     return listening;
 }
 
+// Explicit external Magic Trackpad identities: Lightning (0265) and USB-C (0324).
+// Keep transport-specific Apple vendors; never admit by product name alone.
+static BOOL nativeFilterModelIsSupported(NSString *transport, id vendor, id product) {
+    if (![vendor isKindOfClass:NSNumber.class] || ![product isKindOfClass:NSNumber.class]) return NO;
+    BOOL usb = [transport isEqualToString:@"USB"];
+    BOOL bluetooth = [transport isEqualToString:@"Bluetooth"];
+    if (!usb && !bluetooth) return NO;
+    NSNumber *expectedVendor = @(usb ? 0x05ac : 0x004c);
+    return [vendor isEqualToNumber:expectedVendor] &&
+        ([product isEqualToNumber:@0x0265] || [product isEqualToNumber:@0x0324]);
+}
+
 // Registry inspection is read-only. Refuse to join an existing filter owner.
 static int filterClients(MTDeviceRef device, BOOL requireOwn) {
     if (!MTDeviceGetService) return -1;
@@ -572,7 +584,7 @@ static int filterClients(MTDeviceRef device, BOOL requireOwn) {
     }
     MTDeviceRef device = self.deviceRefsByNumericID[deviceID].pointerValue;
     int type = -1;
-    self.filterResult = @"Takeover refused: every selection must be an active external USB/Bluetooth model 0324 trackpad.";
+    self.filterResult = @"Takeover refused: every selection must be an active external USB/Bluetooth model 0265 or 0324 trackpad.";
     if (!info || info.isBuiltIn || !device || !MTDeviceGetService ||
         !([info.transport isEqualToString:@"USB"] || [info.transport isEqualToString:@"Bluetooth"])) return nil;
     OSStatus typeStatus = MTDeviceGetDriverType(device, &type);
@@ -584,9 +596,8 @@ static int filterClients(MTDeviceRef device, BOOL requireOwn) {
     id product = CFBridgingRelease(IORegistryEntrySearchCFProperty(service, kIOServicePlane, CFSTR(kIOHIDProductIDKey), kCFAllocatorDefault, kIORegistryIterateRecursively | kIORegistryIterateParents));
     id vendor = CFBridgingRelease(IORegistryEntrySearchCFProperty(service, kIOServicePlane, CFSTR(kIOHIDVendorIDKey), kCFAllocatorDefault, kIORegistryIterateRecursively | kIORegistryIterateParents));
     unsigned int expectedVendor = [info.transport isEqualToString:@"USB"] ? 0x05ac : 0x004c;
-    if (![product isKindOfClass:NSNumber.class] || ![vendor isKindOfClass:NSNumber.class] ||
-        [product unsignedIntValue] != 0x324 || [vendor unsignedIntValue] != expectedVendor) {
-        self.filterResult = [NSString stringWithFormat:@"Takeover refused: %@ requires vendor %04x/model 0324; observed vendor=%@, product=%@.", info.transport, expectedVendor, vendor, product];
+    if (!nativeFilterModelIsSupported(info.transport, vendor, product)) {
+        self.filterResult = [NSString stringWithFormat:@"Takeover refused: %@ requires vendor %04x/model 0265 or 0324; observed vendor=%@, product=%@.", info.transport, expectedVendor, vendor, product];
         return nil;
     }
     if ([self nativeFilterClients:device own:NO] != 0 ||

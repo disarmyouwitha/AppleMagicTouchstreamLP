@@ -80,6 +80,21 @@ static TestManager *makeManager(void) {
 extern void runHapticCacheTests(void);
 int main(void) { @autoreleasepool {
     runHapticCacheTests();
+    // Screenshot regression: the Lightning Bluetooth pad reports decimal 76/613.
+    CHECK(nativeFilterModelIsSupported(@"Bluetooth", @76, @613));
+    CHECK(nativeFilterModelIsSupported(@"Bluetooth", @0x004c, @0x0324));
+    CHECK(nativeFilterModelIsSupported(@"USB", @0x05ac, @0x0265));
+    CHECK(nativeFilterModelIsSupported(@"USB", @0x05ac, @0x0324));
+    CHECK(!nativeFilterModelIsSupported(@"Bluetooth", @0x05ac, @0x0265));
+    CHECK(!nativeFilterModelIsSupported(@"USB", @0x004c, @0x0265));
+    CHECK(!nativeFilterModelIsSupported(@"SPI", @0x004c, @0x0265));
+    CHECK(!nativeFilterModelIsSupported(@"Bluetooth", @0x004c, @0x030e));
+    CHECK(!nativeFilterModelIsSupported(@"Bluetooth", @"76", @613));
+    CHECK(!nativeFilterModelIsSupported(@"Bluetooth", @76, @"613"));
+    CHECK(!nativeFilterModelIsSupported(@"Bluetooth", nil, @613));
+    CHECK(!nativeFilterModelIsSupported(@"Bluetooth", @76, nil));
+    CHECK(!nativeFilterModelIsSupported(@"Bluetooth", @76, @613.5));
+    CHECK(!nativeFilterModelIsSupported(@"Bluetooth", @76, @0x100000265ULL));
     TestManager *ordinary = makeManager();
     ordinary.disconnectedID = @2;
     CHECK(![ordinary prepareNativeTakeoverDeviceID:@2]); // No replacement in fake inventory.
